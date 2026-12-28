@@ -46,6 +46,19 @@ InputHelper provides a few methods for getting and setting actions.
 
   Set the button used for a given action replacing the button at `index` (where the indexed list only contains joypad buttons). This emits `joypad_input_changed(action, event)` for the new button (and a separate one if a clashing action was swapped).
 
+## Labels
+
+- `InputHelper.get_label_for_input(input: InputEvent) -> String`
+
+  Get a short, human readable label for an input that is suitable for showing to players. Godot's own `input.as_text()` is verbose for joypad inputs (eg. `Joypad Button 11 (D-pad Up)`) whereas this returns something like `Up Button`. Joypad button labels match the last used joypad (eg. `A Button` on an Xbox controller is `Cross Button` on a PlayStation controller) and keyboard labels respect the current keyboard layout.
+
+  ```gdscript
+  var input: InputEvent = InputHelper.get_joypad_input_for_action("ui_up")
+  label.text = InputHelper.get_label_for_input(input)
+  ```
+
+  Realistically, you'd probably want to implment your own way of displaying the inputs with glyphs, etc.
+
 ## Reset
 
 - `InputHelper.reset_all_actions() -> void`
