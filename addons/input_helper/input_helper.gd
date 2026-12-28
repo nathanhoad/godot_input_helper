@@ -47,7 +47,11 @@ const SWITCH_BUTTON_LABELS = ["B", "A", "Y", "X", "Minus", "", "Plus", "Left Sti
 # Right Stick is Axis 2 and 3
 # ZL and ZR are Axis 4 and 5
 const SWITCH_EXTENDED_GAMEPAD_BUTTON_LABELS = ["B", "A", "Y", "X", "Minus", "", "Plus", "Left Stick", "Right Stick", "L", "R", "Up", "Down", "Left", "Right", "Capture"]
-const PLAYSTATION_3_4_BUTTON_LABELS = ["Cross", "Circle", "Square", "Triangle", "Share", "PS", "Options", "L3", "R3", "L1", "R1", "Up", "Down", "Left", "Right", "Microphone", "", "", "", "", "Touchpad"]
+# The PS3 controller has Select/Start and no touchpad or microphone
+const PLAYSTATION_3_BUTTON_LABELS = ["Cross", "Circle", "Square", "Triangle", "Select", "PS", "Start", "L3", "R3", "L1", "R1", "Up", "Down", "Left", "Right"]
+const PLAYSTATION_4_BUTTON_LABELS = ["Cross", "Circle", "Square", "Triangle", "Share", "PS", "Options", "L3", "R3", "L1", "R1", "Up", "Down", "Left", "Right", "Microphone", "", "", "", "", "Touchpad"]
+# Deprecated: use PLAYSTATION_3_BUTTON_LABELS or PLAYSTATION_4_BUTTON_LABELS
+const PLAYSTATION_3_4_BUTTON_LABELS = PLAYSTATION_4_BUTTON_LABELS
 # Note: Microphone does not work on PC / touchpad is not recognized
 const PLAYSTATION_5_BUTTON_LABELS = ["Cross", "Circle", "Square", "Triangle", "Create", "PS", "Options", "L3", "R3", "L1", "R1", "Up", "Down", "Left", "Right", "Microphone", "", "", "", "", "Touchpad"]
 
@@ -332,8 +336,10 @@ func get_label_for_input(input: InputEvent) -> String:
 				labels = SWITCH_BUTTON_LABELS
 			DEVICE_SWITCH_CONTROLLER:
 				labels = SWITCH_EXTENDED_GAMEPAD_BUTTON_LABELS
-			SUB_DEVICE_PLAYSTATION3_CONTROLLER, SUB_DEVICE_PLAYSTATION4_CONTROLLER:
-				labels = PLAYSTATION_3_4_BUTTON_LABELS
+			SUB_DEVICE_PLAYSTATION3_CONTROLLER:
+				labels = PLAYSTATION_3_BUTTON_LABELS
+			SUB_DEVICE_PLAYSTATION4_CONTROLLER:
+				labels = PLAYSTATION_4_BUTTON_LABELS
 			DEVICE_PLAYSTATION_CONTROLLER, SUB_DEVICE_PLAYSTATION5_CONTROLLER:
 				labels = PLAYSTATION_5_BUTTON_LABELS
 			DEVICE_STEAMDECK_CONTROLLER:
