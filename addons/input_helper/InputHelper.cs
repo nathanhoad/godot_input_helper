@@ -78,9 +78,9 @@ namespace NathanHoad
     }
 
 
-    public static string LastKnownJoypadIndex
+    public static int LastKnownJoypadIndex
     {
-      get => (string)Instance.Get("last_known_joypad_index");
+      get => Instance.Get("last_known_joypad_index").AsInt32();
     }
 
 
