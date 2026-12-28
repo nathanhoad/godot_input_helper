@@ -9,14 +9,21 @@ namespace NathanHoad
     public delegate void KeyboardInputChangedEventHandler(string action, InputEvent input);
     public delegate void JoypadInputChangedEventHandler(string action, InputEvent input);
     public delegate void JoypadChangedEventHandler(int deviceIndex, bool isConnected);
+    public delegate void TouchscreenDetectedEventHandler();
+    public delegate void KeyboardDetectedEventHandler();
+    public delegate void JoypadDetectedEventHandler();
 
     public static DeviceChangedEventHandler? DeviceChanged;
     public static KeyboardInputChangedEventHandler? KeyboardInputChanged;
     public static JoypadInputChangedEventHandler? JoypadInputChanged;
     public static JoypadChangedEventHandler? JoypadChanged;
+    public static TouchscreenDetectedEventHandler? TouchscreenDetected;
+    public static KeyboardDetectedEventHandler? KeyboardDetected;
+    public static JoypadDetectedEventHandler? JoypadDetected;
 
 
     public const string DEVICE_KEYBOARD = "keyboard";
+    public const string DEVICE_TOUCH = "touch";
     public const string DEVICE_XBOX_CONTROLLER = "xbox";
     public const string DEVICE_SWITCH_CONTROLLER = "switch";
     public const string DEVICE_PLAYSTATION_CONTROLLER = "playstation";
@@ -44,6 +51,9 @@ namespace NathanHoad
           instance.Connect("keyboard_input_changed", Callable.From((string action, InputEvent input) => KeyboardInputChanged?.Invoke(action, input)));
           instance.Connect("joypad_input_changed", Callable.From((string action, InputEvent input) => JoypadInputChanged?.Invoke(action, input)));
           instance.Connect("joypad_changed", Callable.From((int deviceIndex, bool isConnected) => JoypadChanged?.Invoke(deviceIndex, isConnected)));
+          instance.Connect("touchscreen_detected", Callable.From(() => TouchscreenDetected?.Invoke()));
+          instance.Connect("keyboard_detected", Callable.From(() => KeyboardDetected?.Invoke()));
+          instance.Connect("joypad_detected", Callable.From(() => JoypadDetected?.Invoke()));
         }
         return instance;
       }
@@ -71,6 +81,24 @@ namespace NathanHoad
     public static string LastKnownJoypadIndex
     {
       get => (string)Instance.Get("last_known_joypad_index");
+    }
+
+
+    public static bool HasDetectedTouchscreen
+    {
+      get => (bool)Instance.Get("has_detected_touchscreen");
+    }
+
+
+    public static bool HasDetectedKeyboard
+    {
+      get => (bool)Instance.Get("has_detected_keyboard");
+    }
+
+
+    public static bool HasDetectedJoypad
+    {
+      get => (bool)Instance.Get("has_detected_joypad");
     }
 
 
@@ -109,6 +137,12 @@ namespace NathanHoad
     public static bool HasJoypad()
     {
       return (bool)Instance.Call("has_joypad");
+    }
+
+
+    public static bool HasTouchscreen()
+    {
+      return (bool)Instance.Call("has_touchscreen");
     }
 
 

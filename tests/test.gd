@@ -1,17 +1,17 @@
 class_name AbstractTest extends Node
 
 
-func before_all() -> void:
+func _before_all() -> void:
 	pass
 
 
-func before_each() -> void:
+func _before_each() -> void:
 	pass
 
 
-func after_all() -> void:
+func _after_all() -> void:
 	pass
 
 
-func after_each() -> void:
+func _after_each() -> void:
 	pass

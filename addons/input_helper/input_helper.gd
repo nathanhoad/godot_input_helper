@@ -5,18 +5,20 @@ signal device_changed(device: String, device_index: int)
 signal keyboard_input_changed(action: String, input: InputEvent)
 signal joypad_input_changed(action: String, input: InputEvent)
 signal joypad_changed(device_index: int, is_connected: bool)
-## Emitted the first time in this session that the player touches the screen,
-## which confirms that the device has a touchscreen.
+## Emitted the first time in this session that the player touches the screen, which confirms that
+## the device has a touchscreen. Not emitted if the touchscreen was already known about at
+## startup (see [member has_detected_touchscreen]).
 signal touchscreen_detected()
-## Emitted the first time in this session that the player presses a key, which
-## confirms that the device has a keyboard.
+## Emitted the first time in this session that the player presses a key on a physical keyboard,
+## which confirms that the device has one.
 signal keyboard_detected()
-## Emitted the first time in this session that the player uses a joypad, which
-## confirms that the device has a joypad.
+## Emitted the first time in this session that the player actually uses a joypad. To know when
+## one is merely connected, use [signal joypad_changed].
 signal joypad_detected()
 
 
 const DEVICE_KEYBOARD = "keyboard"
+const DEVICE_TOUCH = "touch"
 const DEVICE_XBOX_CONTROLLER = "xbox"
 const DEVICE_SWITCH_CONTROLLER = "switch"
 const DEVICE_PLAYSTATION_CONTROLLER = "playstation"
@@ -59,11 +61,13 @@ var last_known_joypad_device: String = get_simplified_device_name(Input.get_joy_
 ## The last known joypad index
 var last_known_joypad_index: int = 0 if Input.get_connected_joypads().size() > 0 else -1
 
-## True once the player has touched the screen in this session.
-var has_detected_touchscreen: bool = false
-## True once the player has pressed a key in this session.
+## True if the platform reported a touchscreen at startup, or once the player has touched the
+## screen in this session.
+var has_detected_touchscreen: bool = has_touchscreen()
+## True once the player has pressed a key on a physical keyboard in this session.
 var has_detected_keyboard: bool = false
-## True once the player has used a joypad in this session.
+## True once the player has actually used a joypad in this session. To know if one is merely
+## connected, use [method has_joypad].
 var has_detected_joypad: bool = false
 
 ## Used internally
@@ -89,16 +93,25 @@ func _input(event: InputEvent) -> void:
 	var next_device: String = device
 	var next_device_index: int = device_index
 
+	# Did we just touch the screen?
+	if _is_touch_event(event):
+		next_device = DEVICE_TOUCH
+		next_device_index = -1
+
+	# Mouse events that Godot emulated from a touch and keys that didn't come
+	# from a physical keyboard don't tell us anything about the device.
+	elif _is_emulated_event(event) or (event is InputEventKey and not _is_physical_key_event(event)):
+		pass
+
 	# Did we just press a key on the keyboard or move the mouse?
-	if event is InputEventKey \
+	elif event is InputEventKey \
 		or event is InputEventMouseButton \
 		or (event is InputEventMouseMotion and (event as InputEventMouseMotion).relative.length_squared() > mouse_motion_threshold):
 		next_device = DEVICE_KEYBOARD
 		next_device_index = -1
 
 	# Did we just use a joypad?
-	elif event is InputEventJoypadButton \
-		or (event is InputEventJoypadMotion and abs(event.axis_value) > deadzone):
+	elif _is_joypad_event(event):
 		next_device = get_simplified_device_name(get_joy_name(event.device))
 		last_known_joypad_device = next_device
 		next_device_index = event.device
@@ -116,22 +129,49 @@ func _input(event: InputEvent) -> void:
 		device_changed.emit(device, device_index)
 
 
-## Detect from the first input of each kind which input devices the player has,
-## because Godot can't list them.
+# Detect from the first real input of each kind which input devices the player is using. Godot
+# can't list keyboards and only some platforms report a touchscreen, so this is the only reliable
+# way to know.
 func _detect_input_devices(event: InputEvent) -> void:
-	if event is InputEventScreenTouch and event.pressed:
+	if _is_touch_event(event):
 		if not has_detected_touchscreen:
 			has_detected_touchscreen = true
 			touchscreen_detected.emit()
-	elif event is InputEventKey and event.pressed:
+	elif event is InputEventKey and event.pressed and _is_physical_key_event(event):
 		if not has_detected_keyboard:
 			has_detected_keyboard = true
 			keyboard_detected.emit()
-	elif (event is InputEventJoypadButton and event.pressed) \
-		or (event is InputEventJoypadMotion and abs(event.axis_value) > deadzone):
+	elif _is_joypad_event(event) and (event is InputEventJoypadMotion or event.pressed):
 		if not has_detected_joypad:
 			has_detected_joypad = true
 			joypad_detected.emit()
+
+
+# Is this an event that Godot emulated from another kind of input (a mouse event from a touch, or
+# a touch from a mouse event)?
+func _is_emulated_event(event: InputEvent) -> bool:
+	return event.device == InputEvent.DEVICE_ID_EMULATION
+
+
+# Is this a real touch on a touchscreen?
+func _is_touch_event(event: InputEvent) -> bool:
+	return (event is InputEventScreenTouch or event is InputEventScreenDrag) and not _is_emulated_event(event)
+
+
+# Did this key event come from a physical keyboard? System buttons (eg. the Android back button)
+# and on-screen keyboards also send key events.
+func _is_physical_key_event(event: InputEventKey) -> bool:
+	if event.keycode in [KEY_BACK, KEY_MENU, KEY_VOLUMEUP, KEY_VOLUMEDOWN, KEY_VOLUMEMUTE]:
+		return false
+	if DisplayServer.has_feature(DisplayServer.FEATURE_VIRTUAL_KEYBOARD) and DisplayServer.virtual_keyboard_get_height() > 0:
+		return false
+	return true
+
+
+# Is this a joypad button or a joypad axis moved beyond the deadzone?
+func _is_joypad_event(event: InputEvent) -> bool:
+	return event is InputEventJoypadButton \
+		or (event is InputEventJoypadMotion and abs(event.axis_value) > deadzone)
 
 
 ## Get the name of a joypad
@@ -144,7 +184,9 @@ func get_joy_name(at_device_index: int) -> String:
 
 ## Get the device name for an event
 func get_device_from_event(event: InputEvent) -> String:
-	if event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
+	if event is InputEventScreenTouch or event is InputEventScreenDrag:
+		return DEVICE_TOUCH
+	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		return DEVICE_KEYBOARD
 	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
 		return get_simplified_device_name(get_joy_name(event.device))
@@ -195,10 +237,21 @@ func has_joypad() -> bool:
 	return Input.get_connected_joypads().size() > 0
 
 
+## Check if the platform reports a touchscreen. Only mobile and web report one reliably so
+## a [code]false[/code] here doesn't necessarily rule one out. See [member has_detected_touchscreen].
+func has_touchscreen() -> bool:
+	# Emulated touch makes Godot report a touchscreen even when there isn't one.
+	if ProjectSettings.get_setting("input_devices/pointing/emulate_touch_from_mouse", false):
+		return false
+	return DisplayServer.is_touchscreen_available()
+
+
 ## Guess the initial input device
 func guess_device_name() -> String:
 	if has_joypad():
 		return get_simplified_device_name(get_joy_name(0))
+	elif has_touchscreen() and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
+		return DEVICE_TOUCH
 	else:
 		return DEVICE_KEYBOARD
 

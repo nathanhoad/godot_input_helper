@@ -48,6 +48,10 @@ public partial class CSharpDeviceTester : Control
         color = Colors.Yellow;
         break;
 
+      case InputHelper.DEVICE_TOUCH:
+        color = Colors.Orange;
+        break;
+
       case InputHelper.DEVICE_XBOX_CONTROLLER:
         color = Colors.Green;
         break;

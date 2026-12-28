@@ -24,6 +24,8 @@ func write_to_log(label: String, device: String, device_index: int, device_input
 	match device:
 		InputHelper.DEVICE_KEYBOARD:
 			color = Color.YELLOW
+		InputHelper.DEVICE_TOUCH:
+			color = Color.ORANGE
 		InputHelper.DEVICE_XBOX_CONTROLLER:
 			color = Color.GREEN
 		InputHelper.DEVICE_PLAYSTATION_CONTROLLER:
