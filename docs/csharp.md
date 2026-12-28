@@ -1,6 +1,6 @@
 # Usage with C#
 
-To use Input Helper with C# you just need to add a `using NathanHoad;` statement to the file and then call PascalCase versions of the methods outlined in [Devices](./Devices.md), [Mapping](./Mapping.md), and [Rumbling](./Rumbling.md).
+To use Input Helper with C# you just need to add a `using NathanHoad;` statement to the file and then call PascalCase versions of the methods outlined in [Devices](./devices.md), [Mapping](./mapping.md), and [Rumbling](./rumbling.md).
 
 For example, guess the currently used device name in GDScript you would call `InputHelper.guess_device_name()` but in C# it would look more like:
 

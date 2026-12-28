@@ -12,7 +12,7 @@ func _on_input_device_changed(device: String, device_index: int) -> void:
     print("Device index? ", device_index) # Probably 0
 ```
 
-You can also try to guess the controller before any input is registered (thanks [@\_was](https://github.com/was-games)):
+You can also try to guess the controller before any input is registered:
 
 ```gdscript
 InputHelper.guess_device_name() # Maybe "xbox" if you have an XBox controller plugged in
@@ -131,7 +131,7 @@ If you want more specific button labels (eg. "Share" on a DualShock 4 instead of
 
 ## Remapping
 
-To remap input, have a look at [Input Mapping](./Mapping.md).
+To remap input, have a look at [Input Mapping](./mapping.md).
 
 ## Device Tester
 

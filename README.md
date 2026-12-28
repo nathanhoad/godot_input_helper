@@ -1,4 +1,4 @@
-![Logo](docs/logo.svg)
+![Logo](./docs/files/logo.svg)
 
 # Input Helper _for Godot 4_
 
@@ -17,15 +17,15 @@ You can [download a copy](https://github.com/nathanhoad/godot_input_helper/archi
 
 ## Documentation
 
-- [Detecting Devices](docs/Devices.md)
-- [Input Mapping](docs/Mapping.md)
-- [Rumbling the joypad](docs/Rumbling.md)
-- [C#](docs/CSharp.md)
-- [Updating from Input Helper 3 to 4](docs/3To4.md)
+- [Detecting Devices](./docs/devices.md)
+- [Input Mapping](./docs/mapping.md)
+- [Rumbling the joypad](./docs/rumbling.md)
+- [C#](./docs/csharp.md)
+- [Updating from Input Helper 3 to 4](./docs/upgrading.md)
 
 ## Video overview
 
-[![Input helper addon for Godot 4](docs/input-helper-addon-thumb.png)](https://youtu.be/PGy07Q6vHcU)
+[![Input helper addon for Godot 4](./docs/files/input-helper-addon-thumb.png)](https://youtu.be/PGy07Q6vHcU)
 
 ## Contributors
 
