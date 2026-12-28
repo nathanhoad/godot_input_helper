@@ -52,6 +52,43 @@ System buttons (like the Android back button) and on-screen keyboards don't coun
 
 To get more granular names for devices you can enable the "Use granular device identifiers" setting in Project Settings under Input Helper > Devices.
 
+## Steam Input
+
+When Steam Input is enabled for a game, Steam hides the player's real controller and gives the game a virtual Xbox controller instead. Left alone, that would make every controller look like `"xbox"`.
+
+Input Helper looks past the virtual controller by reading the gamepad info that Steam provides to games it launches, so a DualSense running through Steam Input is still reported as `"playstation"` (or `"playstation5"` with granular identifiers). This needs no setup and doesn't depend on the Steamworks SDK. If Steam doesn't say what the real controller is then the device falls back to `"xbox"` (or `"steamdeck"` on a Steam Deck).
+
+A few helpers are available:
+
+- `InputHelper.get_joypad_device_name(device_index)` gets the device name for a connected joypad, looking past Steam Input.
+- `InputHelper.is_steam_input_joypad(device_index)` is `true` if the joypad is one of Steam Input's virtual gamepads.
+- `InputHelper.is_steam_deck()` is `true` if Steam launched the game on a Steam Deck.
+
+> [!IMPORTANT]
+> Players can rebind buttons in Steam's own controller configurator. Input Helper can't see those bindings so labels describe the button that Steam sends to the game, which might not be the one that the player physically pressed.
+> 
+> Anything that needs the Steam Input API itself (action sets, Steam's own glyphs, the Steam Deck's back buttons as their own inputs) needs the Steamworks SDK. If you are using something like [GodotSteam](https://codeberg.org/godotsteam/godotsteam) you can pass what it knows to Input Helper with `joypad_device_resolver` (see below).
+
+## Overriding the detected device
+
+To let players choose which button prompts they see (or to work around a controller that gets detected incorrectly), set `joypad_device_override` and every joypad will be treated as that device:
+
+```gdscript
+InputHelper.joypad_device_override = InputHelper.DEVICE_PLAYSTATION_CONTROLLER
+
+# Go back to detecting the device
+InputHelper.joypad_device_override = ""
+```
+
+If you have your own way of identifying controllers, set `joypad_device_resolver` to a `Callable` that is given a joypad's device index and returns the device name, or `""` to let Input Helper detect it:
+
+```gdscript
+InputHelper.joypad_device_resolver = func(device_index: int) -> String:
+    if my_own_check_for_switch_controller(device_index):
+        return InputHelper.DEVICE_SWITCH_CONTROLLER
+    return ""
+```
+
 ## Remapping
 
 To remap input, have a look at [Input Mapping](./Mapping.md).
