@@ -25,6 +25,28 @@ func test_can_serialize_and_deserialize_inputs() -> void:
 	assert(inputs == SERIALIZED_ACCEPT_SNAPSHOT, "Should match snapshot.")
 
 
+func test_can_serialize_physical_keys() -> void:
+	var physical_input = InputEventKey.new()
+	physical_input.physical_keycode = KEY_COMMA
+	physical_input.shift_pressed = true
+	InputMap.action_erase_events(&"ui_test_empty")
+	InputMap.action_add_event(&"ui_test_empty", physical_input)
+
+	var inputs = InputHelper.serialize_inputs_for_action(&"ui_test_empty")
+	assert(inputs == "key:Comma|physical,shift", "Should store the physical key, not its layout label.")
+
+	InputHelper.deserialize_inputs_for_action(&"ui_test_empty", inputs)
+	var loaded_input: InputEventKey = InputMap.action_get_events(&"ui_test_empty")[0]
+	assert(loaded_input.physical_keycode == KEY_COMMA, "Should still be the physical Comma key.")
+	assert(loaded_input.keycode == KEY_NONE, "Should not become a logical key.")
+	assert(loaded_input.shift_pressed, "Should keep modifiers.")
+
+	# Saves from before physical keys were stored load as logical keys
+	InputHelper.deserialize_inputs_for_action(&"ui_test_empty", "key:Comma")
+	loaded_input = InputMap.action_get_events(&"ui_test_empty")[0]
+	assert(loaded_input.keycode == KEY_COMMA, "Should be the logical Comma key.")
+
+
 func test_can_round_trip_all_inputs() -> void:
 	var inputs = InputHelper.serialize_inputs_for_actions()
 	assert(JSON.parse_string(inputs).map.size() == InputMap.get_actions().size(), "Should include every action.")
