@@ -52,6 +52,83 @@ System buttons (like the Android back button) and on-screen keyboards don't coun
 
 To get more granular names for devices you can enable the "Use granular device identifiers" setting in Project Settings under Input Helper > Devices.
 
+## Steam Input
+
+When Steam Input is enabled for a game, Steam hides the player's real controller and gives the game a virtual Xbox controller instead. Left alone, that would make every controller look like `"xbox"`.
+
+Input Helper looks past the virtual controller by reading the gamepad info that Steam provides to games it launches, so a DualSense running through Steam Input is still reported as `"playstation"` (or `"playstation5"` with granular identifiers). This needs no setup and doesn't depend on the Steamworks SDK. If Steam doesn't say what the real controller is then the device falls back to `"xbox"` (or `"steamdeck"` on a Steam Deck).
+
+A few helpers are available:
+
+- `InputHelper.get_joypad_device_name(device_index)` gets the device name for a connected joypad, looking past Steam Input.
+- `InputHelper.is_steam_input_joypad(device_index)` is `true` if the joypad is one of Steam Input's virtual gamepads.
+- `InputHelper.is_steam_deck()` is `true` if Steam launched the game on a Steam Deck.
+
+> [!IMPORTANT]
+> Players can rebind buttons in Steam's own controller configurator. Input Helper can't see those bindings so labels describe the button that Steam sends to the game, which might not be the one that the player physically pressed.
+> 
+> Anything that needs the Steam Input API itself (action sets, Steam's own glyphs, the Steam Deck's back buttons as their own inputs) needs the Steamworks SDK. If you are using something like [GodotSteam](https://codeberg.org/godotsteam/godotsteam) you can pass what it knows to Input Helper with `joypad_device_resolver` (see below).
+
+## Overriding the detected device
+
+To let players choose which button prompts they see (or to work around a controller that gets detected incorrectly), set `joypad_device_override` and every joypad will be treated as that device:
+
+```gdscript
+InputHelper.joypad_device_override = InputHelper.DEVICE_PLAYSTATION_CONTROLLER
+
+# Go back to detecting the device
+InputHelper.joypad_device_override = ""
+```
+
+If you have your own way of identifying controllers, set `joypad_device_resolver` to a `Callable` that is given a joypad's device index and returns the device name, or `""` to let Input Helper detect it:
+
+```gdscript
+InputHelper.joypad_device_resolver = func(device_index: int) -> String:
+    if my_own_check_for_switch_controller(device_index):
+        return InputHelper.DEVICE_SWITCH_CONTROLLER
+    return ""
+```
+
+### Using GodotSteam
+
+You don't need [GodotSteam](https://codeberg.org/godotsteam/godotsteam) for Input Helper to work with Steam Input, but if your game already uses it then you can ask Steam directly what the player is holding and hand the answer to Input Helper with `joypad_device_resolver`. This is handy as a backup for the cases where Steam doesn't provide its gamepad info to the game.
+
+Godot gives each Steam Input joypad a `steam_input_index` (in `Input.get_joy_info`), which is the handle that Steam knows the controller by. Pass that to GodotSteam's `getInputTypeForHandle` to find out what kind of controller it is:
+
+```gdscript
+const STEAM_INPUT_TYPES: Dictionary = {
+    Steam.INPUT_TYPE_XBOX360_CONTROLLER: InputHelper.DEVICE_XBOX_CONTROLLER,
+    Steam.INPUT_TYPE_XBOXONE_CONTROLLER: InputHelper.DEVICE_XBOX_CONTROLLER,
+    Steam.INPUT_TYPE_PS3_CONTROLLER: InputHelper.DEVICE_PLAYSTATION_CONTROLLER,
+    Steam.INPUT_TYPE_PS4_CONTROLLER: InputHelper.DEVICE_PLAYSTATION_CONTROLLER,
+    Steam.INPUT_TYPE_PS5_CONTROLLER: InputHelper.DEVICE_PLAYSTATION_CONTROLLER,
+    Steam.INPUT_TYPE_SWITCH_PRO_CONTROLLER: InputHelper.DEVICE_SWITCH_CONTROLLER,
+    Steam.INPUT_TYPE_SWITCH_JOYCON_PAIR: InputHelper.DEVICE_SWITCH_CONTROLLER,
+    Steam.INPUT_TYPE_SWITCH_JOYCON_SINGLE: InputHelper.DEVICE_SWITCH_CONTROLLER,
+    Steam.INPUT_TYPE_STEAM_DECK_CONTROLLER: InputHelper.DEVICE_STEAMDECK_CONTROLLER,
+}
+
+
+func _ready() -> void:
+    # Steam has to be initialized before this (eg. with Steam.steamInitEx())
+    Steam.inputInit()
+
+    InputHelper.joypad_device_resolver = func(device_index: int) -> String:
+        var joy_info: Dictionary = Input.get_joy_info(device_index)
+        # Joypads that aren't going through Steam Input are left for Input Helper to detect.
+        if not joy_info.has("steam_input_index"): return ""
+
+        var handle: int = str(joy_info.steam_input_index).to_int()
+        return STEAM_INPUT_TYPES.get(Steam.getInputTypeForHandle(handle), "")
+```
+
+Returning `""` for anything that Steam doesn't recognise lets Input Helper fall back to its own detection.
+
+If you want more specific button labels (eg. "Share" on a DualShock 4 instead of the DualSense's "Create") then return the granular names from the resolver instead, like `InputHelper.SUB_DEVICE_PLAYSTATION4_CONTROLLER` for `Steam.INPUT_TYPE_PS4_CONTROLLER`.
+
+> [!NOTE]
+> Older versions of Godot give the gamepad's slot as `steam_input_index` instead of its handle. If that's what you see then convert it with `Steam.getControllerForGamepadIndex(index)` first.
+
 ## Remapping
 
 To remap input, have a look at [Input Mapping](./Mapping.md).

@@ -116,6 +116,45 @@ namespace NathanHoad
     }
 
 
+    public static string JoypadDeviceOverride
+    {
+      get => (string)Instance.Get("joypad_device_override");
+      set => Instance.Set("joypad_device_override", value);
+    }
+
+
+    public static Callable JoypadDeviceResolver
+    {
+      get => (Callable)Instance.Get("joypad_device_resolver");
+      set => Instance.Set("joypad_device_resolver", value);
+    }
+
+
+    public static string SteamVirtualGamepadInfoPath
+    {
+      get => (string)Instance.Get("steam_virtual_gamepad_info_path");
+      set => Instance.Set("steam_virtual_gamepad_info_path", value);
+    }
+
+
+    public static string GetJoypadDeviceName(int deviceIndex, bool forceGranularIdentifier = false)
+    {
+      return (string)Instance.Call("get_joypad_device_name", deviceIndex, forceGranularIdentifier);
+    }
+
+
+    public static bool IsSteamInputJoypad(int deviceIndex)
+    {
+      return (bool)Instance.Call("is_steam_input_joypad", deviceIndex);
+    }
+
+
+    public static bool IsSteamDeck()
+    {
+      return (bool)Instance.Call("is_steam_deck");
+    }
+
+
     public static string GetSimplifiedDeviceName(string rawName, bool force_granular_identifier = false)
     {
       return (string)Instance.Call("get_simplified_device_name", rawName, force_granular_identifier);

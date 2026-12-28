@@ -57,12 +57,123 @@ const PLAYSTATION_5_BUTTON_LABELS = ["Cross", "Circle", "Square", "Triangle", "C
 
 const SERIAL_VERSION = 1
 
+# Everything that is known about each device, in the order that they are checked:
+#
+# - family: the simplified device that this device is a kind of.
+# - keywords: what to look for in a joypad's name to identify it as this device.
+# - simplified_keywords: more things to look for, but only when identifying the family (these
+#   are too vague to tell which specific device it is).
+# - steam_types: what Steam Input calls this device when it is behind a virtual gamepad.
+# - labels: the names of the buttons.
+#
+# The first device with a matching keyword wins so more specific devices have to come before
+# the vaguer ones (eg. "Xbox One Controller" before "XBox").
+const DEVICES = {
+	SUB_DEVICE_XBOX_ONE_CONTROLLER: {
+		family = DEVICE_XBOX_CONTROLLER,
+		keywords = ["Xbox One Controller"],
+		steam_types = ["xboxone"],
+		labels = XBOX_ONE_BUTTON_LABELS
+	},
+	SUB_DEVICE_XBOX_SERIES_CONTROLLER: {
+		family = DEVICE_XBOX_CONTROLLER,
+		keywords = ["Xbox Series Controller", "Xbox Wireless Controller"],
+		labels = XBOX_SERIES_BUTTON_LABELS
+	},
+	DEVICE_XBOX_CONTROLLER: {
+		family = DEVICE_XBOX_CONTROLLER,
+		keywords = ["XInput", "XBox"],
+		steam_types = ["xbox360"],
+		labels = XBOX_BUTTON_LABELS
+	},
+	SUB_DEVICE_PLAYSTATION3_CONTROLLER: {
+		family = DEVICE_PLAYSTATION_CONTROLLER,
+		keywords = ["PS3"],
+		steam_types = ["ps3"],
+		labels = PLAYSTATION_3_BUTTON_LABELS
+	},
+	SUB_DEVICE_PLAYSTATION4_CONTROLLER: {
+		family = DEVICE_PLAYSTATION_CONTROLLER,
+		keywords = ["Nacon Revolution Unlimited Pro Controller", "PS4", "DUALSHOCK 4"],
+		steam_types = ["ps4"],
+		labels = PLAYSTATION_4_BUTTON_LABELS
+	},
+	SUB_DEVICE_PLAYSTATION5_CONTROLLER: {
+		family = DEVICE_PLAYSTATION_CONTROLLER,
+		keywords = ["Sony DualSense", "PS5", "DualSense Wireless Controller"],
+		steam_types = ["ps5"],
+		labels = PLAYSTATION_5_BUTTON_LABELS
+	},
+	DEVICE_PLAYSTATION_CONTROLLER: {
+		family = DEVICE_PLAYSTATION_CONTROLLER,
+		simplified_keywords = ["Sony", "DualSense"],
+		labels = PLAYSTATION_5_BUTTON_LABELS
+	},
+	DEVICE_STEAMDECK_CONTROLLER: {
+		family = DEVICE_STEAMDECK_CONTROLLER,
+		keywords = ["Steam"],
+		labels = STEAMDECK_BUTTON_LABELS
+	},
+	DEVICE_SWITCH_CONTROLLER: {
+		family = DEVICE_SWITCH_CONTROLLER,
+		keywords = ["Switch", "Joy-Con (L/R)", "PowerA Core Controller"],
+		simplified_keywords = ["Joy-Con"],
+		steam_types = ["switchpro", "joyconpair"],
+		labels = SWITCH_EXTENDED_GAMEPAD_BUTTON_LABELS
+	},
+	SUB_DEVICE_SWITCH_JOYCON_LEFT_CONTROLLER: {
+		family = DEVICE_SWITCH_CONTROLLER,
+		keywords = ["Joy-Con (L)"],
+		steam_types = ["joyconleft"],
+		labels = SWITCH_BUTTON_LABELS
+	},
+	SUB_DEVICE_SWITCH_JOYCON_RIGHT_CONTROLLER: {
+		family = DEVICE_SWITCH_CONTROLLER,
+		keywords = ["joy-Con (R)"],
+		steam_types = ["joyconright"],
+		labels = SWITCH_BUTTON_LABELS
+	},
+	DEVICE_GENERIC: {
+		family = DEVICE_GENERIC,
+		labels = XBOX_BUTTON_LABELS
+	},
+}
+# How often to check if Steam has rewritten its virtual gamepad info file.
+const STEAM_VIRTUAL_GAMEPAD_INFO_CHECK_INTERVAL_MS = 3000
+
+## Force every joypad to be treated as this device (eg. [constant DEVICE_PLAYSTATION_CONTROLLER])
+## no matter what it reports itself as. Useful for a "button prompts" option in your settings
+## menu. Set to [code]""[/code] to go back to detecting the device.
+var joypad_device_override: String = "":
+	set(value):
+		joypad_device_override = value
+		_refresh_joypad_device()
+## An optional [Callable] that is given a joypad device index and returns the device name to use
+## for it (eg. [constant DEVICE_PLAYSTATION_CONTROLLER]), or [code]""[/code] to let Input Helper
+## detect the device. Use this to plug in another source of truth (like the Steamworks SDK).
+var joypad_device_resolver: Callable = Callable():
+	set(value):
+		joypad_device_resolver = value
+		_refresh_joypad_device()
+## The file that Steam describes its virtual gamepads in. Steam Input hides the real controller
+## behind a virtual Xbox controller and this file is the only way to know what the player is
+## actually holding. Steam sets this when it launches the game so there is no need to change it.
+var steam_virtual_gamepad_info_path: String = OS.get_environment("SteamVirtualGamepadInfo"):
+	set(value):
+		steam_virtual_gamepad_info_path = value
+		_steam_virtual_gamepads_checked_at = -1
+
+# The slots from Steam's virtual gamepad info file, keyed by slot number.
+var _steam_virtual_gamepads: Dictionary = {}
+var _steam_virtual_gamepads_modified_at: int = -1
+var _steam_virtual_gamepads_checked_at: int = -1
+
 ## The deadzone to ignore for joypad motion
 var deadzone: float = 0.5
 ## The mouse distance to ignore before movement is assumed
 var mouse_motion_threshold: int = 100
 ## The last known joypad device name (or "" if no joypad detected)
-var last_known_joypad_device: String = get_simplified_device_name(Input.get_joy_name(0)) if Input.get_connected_joypads().size() > 0 else ""
+var last_known_joypad_device: String = get_joypad_device_name(0) if Input.get_connected_joypads().size() > 0 else ""
 ## The last known joypad index
 var last_known_joypad_index: int = 0 if Input.get_connected_joypads().size() > 0 else -1
 
@@ -77,7 +188,7 @@ var has_detected_joypad: bool = false
 
 ## Used internally
 var device_last_changed_at: int = 0
-var _last_known_granular_joypad_device: String = get_simplified_device_name(Input.get_joy_name(0), true)
+var _last_known_granular_joypad_device: String = get_joypad_device_name(0, true)
 
 @onready var device: String = guess_device_name()
 @onready var device_index: int = 0 if has_joypad() else -1
@@ -89,7 +200,10 @@ func _ready() -> void:
 	if not Engine.has_singleton("InputHelper"):
 		Engine.register_singleton("InputHelper", self)
 
-	Input.joy_connection_changed.connect(func(device_index, is_connected): joypad_changed.emit(device_index, is_connected))
+	Input.joy_connection_changed.connect(func(device_index, is_connected):
+		# Steam rewrites its virtual gamepad info when controllers come and go.
+		_steam_virtual_gamepads_checked_at = -1
+		joypad_changed.emit(device_index, is_connected))
 
 
 func _input(event: InputEvent) -> void:
@@ -117,12 +231,12 @@ func _input(event: InputEvent) -> void:
 
 	# Did we just use a joypad?
 	elif _is_joypad_event(event):
-		next_device = get_simplified_device_name(get_joy_name(event.device))
+		next_device = get_joypad_device_name(event.device)
 		last_known_joypad_device = next_device
 		next_device_index = event.device
 		last_known_joypad_index = next_device_index
 
-		_last_known_granular_joypad_device = get_simplified_device_name(get_joy_name(event.device), true)
+		_last_known_granular_joypad_device = get_joypad_device_name(event.device, true)
 
 	# Debounce changes for 1 second because some joypads register twice in Windows for some reason
 	var not_changed_in_last_second = Engine.get_frames_drawn() - device_last_changed_at > Engine.get_frames_per_second()
@@ -194,7 +308,7 @@ func get_device_from_event(event: InputEvent) -> String:
 	elif event is InputEventKey or event is InputEventMouseButton or event is InputEventMouseMotion:
 		return DEVICE_KEYBOARD
 	elif event is InputEventJoypadButton or event is InputEventJoypadMotion:
-		return get_simplified_device_name(get_joy_name(event.device))
+		return get_joypad_device_name(event.device)
 	else:
 		return DEVICE_GENERIC
 
@@ -211,30 +325,202 @@ func get_device_index_from_event(event: InputEvent) -> int:
 func get_simplified_device_name(raw_name: String, force_granular_identifier: bool = false) -> String:
 	var use_granular_identifier: bool = force_granular_identifier or InputHelperSettings.get_setting(InputHelperSettings.USE_GRANULAR_DEVICE_IDENTIFIERS, false)
 
-	var keywords: Dictionary = {
-		SUB_DEVICE_XBOX_ONE_CONTROLLER: ["Xbox One Controller"],
-		SUB_DEVICE_XBOX_SERIES_CONTROLLER: ["Xbox Series Controller", "Xbox Wireless Controller"],
-		DEVICE_XBOX_CONTROLLER: ["XInput", "XBox"],
-		SUB_DEVICE_PLAYSTATION3_CONTROLLER: ["PS3"],
-		SUB_DEVICE_PLAYSTATION4_CONTROLLER:["Nacon Revolution Unlimited Pro Controller", "PS4", "DUALSHOCK 4"],
-		SUB_DEVICE_PLAYSTATION5_CONTROLLER:["Sony DualSense", "PS5", "DualSense Wireless Controller"],
-		DEVICE_STEAMDECK_CONTROLLER: ["Steam"],
-		DEVICE_SWITCH_CONTROLLER: ["Switch", "Joy-Con (L/R)", "PowerA Core Controller"],
-		SUB_DEVICE_SWITCH_JOYCON_LEFT_CONTROLLER: ["Joy-Con (L)"],
-		SUB_DEVICE_SWITCH_JOYCON_RIGHT_CONTROLLER: ["joy-Con (R)"],
-	} if use_granular_identifier else {
-		DEVICE_XBOX_CONTROLLER: ["XBox", "XInput"],
-		DEVICE_PLAYSTATION_CONTROLLER: ["Sony", "PS3", "PS5", "PS4", "DUALSHOCK 4", "DualSense", "Nacon Revolution Unlimited Pro Controller"],
-		DEVICE_STEAMDECK_CONTROLLER: ["Steam"],
-		DEVICE_SWITCH_CONTROLLER: ["Switch", "Joy-Con", "PowerA Core Controller"],
-	}
+	var lowercase_name: String = raw_name.to_lower()
+	for device_key: String in DEVICES:
+		var details: Dictionary = DEVICES[device_key]
+		var keywords: Array = details.get("keywords", [])
+		if not use_granular_identifier:
+			keywords = keywords + details.get("simplified_keywords", [])
 
-	for device_key in keywords:
-		for keyword in keywords[device_key]:
-			if keyword.to_lower() in raw_name.to_lower():
-				return device_key
+		for keyword: String in keywords:
+			if keyword.to_lower() in lowercase_name:
+				return device_key if use_granular_identifier else details.family
 
 	return DEVICE_GENERIC
+
+
+## Get the simplified device name of a connected joypad. Unlike [method get_simplified_device_name]
+## this looks past Steam Input's virtual gamepad to the controller that the player is actually
+## holding, and respects [member joypad_device_override] and [member joypad_device_resolver].
+func get_joypad_device_name(at_device_index: int, force_granular_identifier: bool = false) -> String:
+	if joypad_device_override != "":
+		return joypad_device_override
+
+	if joypad_device_resolver.is_valid():
+		var resolved_name: Variant = joypad_device_resolver.call(at_device_index)
+		if (resolved_name is String or resolved_name is StringName) and resolved_name != "":
+			return resolved_name
+
+	var joy_name: String = get_joy_name(at_device_index)
+	var joy_info: Dictionary = Input.get_joy_info(at_device_index)
+
+	var steam_name: String = _get_steam_device_name(joy_info, force_granular_identifier)
+	if steam_name != "":
+		return steam_name
+
+	var simplified_name: String = get_simplified_device_name(joy_name, force_granular_identifier)
+	# Steam's virtual gamepad is only a Steam Deck when it's actually on a Steam Deck. Anywhere
+	# else we don't know what's behind it so go with the Xbox controller that it's pretending to be.
+	if simplified_name == DEVICE_STEAMDECK_CONTROLLER and "virtual gamepad" in joy_name.to_lower() and not is_steam_deck():
+		return DEVICE_XBOX_CONTROLLER
+	return simplified_name
+
+
+## Check if a joypad is one of Steam Input's virtual gamepads.
+func is_steam_input_joypad(at_device_index: int) -> bool:
+	return Input.get_joy_info(at_device_index).has("steam_input_index")
+
+
+## Check if the game was launched by Steam on a Steam Deck.
+func is_steam_deck() -> bool:
+	return OS.get_environment("SteamDeck") == "1"
+
+
+# Work out the real controller behind one of Steam Input's virtual gamepads. Returns "" if the
+# joypad isn't a Steam virtual gamepad or if Steam hasn't said what is behind it.
+func _get_steam_device_name(joy_info: Dictionary, use_granular_identifier: bool = false) -> String:
+	if not joy_info.has("steam_input_index"): return ""
+
+	var gamepad: Dictionary = _get_steam_virtual_gamepad(joy_info.steam_input_index)
+	if gamepad.is_empty(): return ""
+
+	var gamepad_name: String = gamepad.get("name", "")
+	if "steam deck" in gamepad_name.to_lower():
+		return DEVICE_STEAMDECK_CONTROLLER
+
+	use_granular_identifier = use_granular_identifier or InputHelperSettings.get_setting(InputHelperSettings.USE_GRANULAR_DEVICE_IDENTIFIERS, false)
+	var gamepad_type: String = gamepad.get("type", "").to_lower().trim_prefix("*")
+	for device_key: String in DEVICES:
+		if gamepad_type in DEVICES[device_key].get("steam_types", []):
+			return device_key if use_granular_identifier else DEVICES[device_key].family
+
+	# Steam didn't give a type that we know so see if the name of the real controller helps.
+	var simplified_name: String = get_simplified_device_name(gamepad_name, use_granular_identifier)
+	if simplified_name != DEVICE_GENERIC:
+		return simplified_name
+
+	return ""
+
+
+# Find the slot in Steam's virtual gamepad info for a joypad's "steam_input_index".
+func _get_steam_virtual_gamepad(steam_input_index: Variant) -> Dictionary:
+	_reload_steam_virtual_gamepads()
+	if _steam_virtual_gamepads.is_empty(): return {}
+
+	# Current versions of Godot give the Steam Input handle of the gamepad...
+	var handle: int = _parse_steam_integer(str(steam_input_index))
+	if handle != 0:
+		for gamepad: Dictionary in _steam_virtual_gamepads.values():
+			if gamepad.get("handle", 0) == handle:
+				return gamepad
+
+	# ...and older versions give the slot.
+	return _steam_virtual_gamepads.get(handle, {})
+
+
+# Reload Steam's virtual gamepad info if it has changed since we last looked.
+func _reload_steam_virtual_gamepads() -> void:
+	if steam_virtual_gamepad_info_path == "":
+		_steam_virtual_gamepads = {}
+		return
+
+	var now: int = Time.get_ticks_msec()
+	if _steam_virtual_gamepads_checked_at > -1 and now - _steam_virtual_gamepads_checked_at < STEAM_VIRTUAL_GAMEPAD_INFO_CHECK_INTERVAL_MS: return
+	_steam_virtual_gamepads_checked_at = now
+
+	if not FileAccess.file_exists(steam_virtual_gamepad_info_path):
+		_steam_virtual_gamepads = {}
+		_steam_virtual_gamepads_modified_at = -1
+		return
+
+	var modified_at: int = FileAccess.get_modified_time(steam_virtual_gamepad_info_path)
+	if modified_at == _steam_virtual_gamepads_modified_at and modified_at != 0: return
+
+	var file: FileAccess = FileAccess.open(steam_virtual_gamepad_info_path, FileAccess.READ)
+	if file == null: return
+
+	_steam_virtual_gamepads_modified_at = modified_at
+	_steam_virtual_gamepads = _parse_steam_virtual_gamepad_info(file.get_as_text())
+
+
+# Parse Steam's virtual gamepad info, which looks like:
+#
+#   [slot 0]
+#   name=PS5 Controller
+#   VID=0x054c
+#   PID=0x0ce6
+#   type=ps5
+#   handle=123456789
+#
+# Note to self: while the format looks like a ConfigFile it can't be parsed that way.
+func _parse_steam_virtual_gamepad_info(text: String) -> Dictionary:
+	var gamepads: Dictionary = {}
+	var slot: int = -1
+
+	for line: String in text.split("\n"):
+		line = line.strip_edges()
+
+		if line.begins_with("[slot ") and line.ends_with("]"):
+			slot = line.trim_prefix("[slot ").trim_suffix("]").to_int()
+			# Only the first mention of a slot counts.
+			if gamepads.has(slot):
+				slot = -1
+			else:
+				gamepads[slot] = {}
+			continue
+
+		var separator_index: int = line.find("=")
+		if slot == -1 or separator_index == -1: continue
+
+		var key: String = line.substr(0, separator_index).strip_edges()
+		var value: String = line.substr(separator_index + 1).strip_edges()
+		match key:
+			"name", "type":
+				gamepads[slot][key] = value
+			"VID":
+				gamepads[slot]["vendor_id"] = _parse_steam_integer(value)
+			"PID":
+				gamepads[slot]["product_id"] = _parse_steam_integer(value)
+			"handle":
+				gamepads[slot]["handle"] = _parse_steam_integer(value)
+
+	return gamepads
+
+
+# Parse a decimal or hexadecimal integer. Steam Input handles are unsigned 64 bit numbers so big ones are wrapped
+# around to match how Godot reports them.
+func _parse_steam_integer(text: String) -> int:
+	text = text.strip_edges().to_lower()
+
+	var is_negative: bool = text.begins_with("-")
+	text = text.trim_prefix("-")
+
+	var base: int = 10
+	if text.begins_with("0x"):
+		base = 16
+		text = text.trim_prefix("0x")
+
+	var value: int = 0
+	for character: String in text:
+		var digit: int = "0123456789abcdef".find(character)
+		if digit == -1 or digit >= base: break
+		value = value * base + digit
+
+	return -value if is_negative else value
+
+
+# Joypad names might have changed so work out the current joypad again.
+func _refresh_joypad_device() -> void:
+	if not is_node_ready(): return
+	if last_known_joypad_index < 0 or not last_known_joypad_index in Input.get_connected_joypads(): return
+
+	last_known_joypad_device = get_joypad_device_name(last_known_joypad_index)
+	_last_known_granular_joypad_device = get_joypad_device_name(last_known_joypad_index, true)
+
+	var is_using_joypad: bool = device_index == last_known_joypad_index and not device in [DEVICE_KEYBOARD, DEVICE_TOUCH]
+	if is_using_joypad and device != last_known_joypad_device:
+		device = last_known_joypad_device
+		device_changed.emit(device, device_index)
 
 
 ## Check if there is a connected joypad
@@ -254,7 +540,7 @@ func has_touchscreen() -> bool:
 ## Guess the initial input device
 func guess_device_name() -> String:
 	if has_joypad():
-		return get_simplified_device_name(get_joy_name(0))
+		return get_joypad_device_name(0)
 	elif has_touchscreen() and (OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios")):
 		return DEVICE_TOUCH
 	else:
@@ -324,26 +610,7 @@ func get_label_for_input(input: InputEvent) -> String:
 		return "Mouse Button %d" % input.button_index
 
 	elif input is InputEventJoypadButton:
-		var labels = []
-		match _last_known_granular_joypad_device:
-			DEVICE_XBOX_CONTROLLER, DEVICE_GENERIC:
-				labels = XBOX_BUTTON_LABELS
-			SUB_DEVICE_XBOX_ONE_CONTROLLER:
-				labels = XBOX_ONE_BUTTON_LABELS
-			SUB_DEVICE_XBOX_SERIES_CONTROLLER:
-				labels = XBOX_SERIES_BUTTON_LABELS
-			SUB_DEVICE_SWITCH_JOYCON_LEFT_CONTROLLER, SUB_DEVICE_SWITCH_JOYCON_RIGHT_CONTROLLER:
-				labels = SWITCH_BUTTON_LABELS
-			DEVICE_SWITCH_CONTROLLER:
-				labels = SWITCH_EXTENDED_GAMEPAD_BUTTON_LABELS
-			SUB_DEVICE_PLAYSTATION3_CONTROLLER:
-				labels = PLAYSTATION_3_BUTTON_LABELS
-			SUB_DEVICE_PLAYSTATION4_CONTROLLER:
-				labels = PLAYSTATION_4_BUTTON_LABELS
-			DEVICE_PLAYSTATION_CONTROLLER, SUB_DEVICE_PLAYSTATION5_CONTROLLER:
-				labels = PLAYSTATION_5_BUTTON_LABELS
-			DEVICE_STEAMDECK_CONTROLLER:
-				labels = STEAMDECK_BUTTON_LABELS
+		var labels: Array = DEVICES.get(_last_known_granular_joypad_device, {}).get("labels", [])
 		if input.button_index < labels.size():
 			return "%s Button" % labels[input.button_index]
 		else:
