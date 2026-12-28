@@ -374,8 +374,15 @@ func serialize_inputs_for_action(action: StringName) -> String:
 	var inputs: Array[InputEvent] = InputMap.action_get_events(action)
 	for input in inputs:
 		if input is InputEventKey:
-			var s: String = get_label_for_input(input)
+			var s: String
 			var modifiers: Array[String] = []
+			if input.physical_keycode > 0:
+				s = OS.get_keycode_string(input.physical_keycode)
+				modifiers.append("physical")
+			elif input.keycode > 0:
+				s = OS.get_keycode_string(input.keycode)
+			else:
+				s = get_label_for_input(input)
 			if input.alt_pressed:
 				modifiers.append("alt")
 			if input.shift_pressed:
@@ -429,20 +436,17 @@ func deserialize_inputs_for_action(action: String, serialized_inputs: String) ->
 		match input_type:
 			"key":
 				var keyboard_input = InputEventKey.new()
-				if "|" in input_details:
-					var detail_bits = input_details.split("|")
-					keyboard_input.keycode = OS.find_keycode_from_string(detail_bits[0])
-					detail_bits = detail_bits[1].split(",")
-					if detail_bits.has("alt"):
-						keyboard_input.alt_pressed = true
-					if detail_bits.has("shift"):
-						keyboard_input.shift_pressed = true
-					if detail_bits.has("ctrl"):
-						keyboard_input.ctrl_pressed = true
-					if detail_bits.has("meta"):
-						keyboard_input.meta_pressed = true
+				var detail_bits: PackedStringArray = input_details.split("|")
+				var key: Key = OS.find_keycode_from_string(detail_bits[0])
+				var modifiers: PackedStringArray = detail_bits[1].split(",") if detail_bits.size() > 1 else PackedStringArray()
+				if modifiers.has("physical"):
+					keyboard_input.physical_keycode = key
 				else:
-					keyboard_input.keycode = OS.find_keycode_from_string(input_details)
+					keyboard_input.keycode = key
+				keyboard_input.alt_pressed = modifiers.has("alt")
+				keyboard_input.shift_pressed = modifiers.has("shift")
+				keyboard_input.ctrl_pressed = modifiers.has("ctrl")
+				keyboard_input.meta_pressed = modifiers.has("meta")
 				InputMap.action_add_event(action, keyboard_input)
 				keyboard_input_changed.emit(action, keyboard_input)
 

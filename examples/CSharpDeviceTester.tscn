@@ -1,4 +1,4 @@
-[gd_scene load_steps=3 format=3 uid="uid://cb38n4vpxf87i"]
+[gd_scene format=3 uid="uid://cb38n4vpxf87i"]
 
 [ext_resource type="Script" uid="uid://dso7renxm4ool" path="res://examples/CSharpDeviceTester.cs" id="1_b7uvr"]
 
@@ -13,7 +13,7 @@ corner_radius_top_right = 4
 corner_radius_bottom_right = 4
 corner_radius_bottom_left = 4
 
-[node name="ControllerTester" type="Control"]
+[node name="ControllerTester" type="Control" unique_id=355542918]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -22,7 +22,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_b7uvr")
 
-[node name="Margin" type="MarginContainer" parent="."]
+[node name="Margin" type="MarginContainer" parent="." unique_id=1537003252]
 layout_mode = 0
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -31,39 +31,39 @@ theme_override_constants/margin_top = 20
 theme_override_constants/margin_right = 20
 theme_override_constants/margin_bottom = 20
 
-[node name="VBox" type="HBoxContainer" parent="Margin"]
+[node name="VBox" type="HBoxContainer" parent="Margin" unique_id=1920680708]
 layout_mode = 2
 
-[node name="Center" type="CenterContainer" parent="Margin/VBox"]
+[node name="Center" type="CenterContainer" parent="Margin/VBox" unique_id=1450054658]
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
-[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Center"]
+[node name="VBox" type="VBoxContainer" parent="Margin/VBox/Center" unique_id=1410873264]
 layout_mode = 2
 
-[node name="Label" type="Label" parent="Margin/VBox/Center/VBox"]
+[node name="Label" type="Label" parent="Margin/VBox/Center/VBox" unique_id=2021381226]
 layout_mode = 2
 text = "CURRENT DEVICE"
 
-[node name="CurrentDevice" type="Label" parent="Margin/VBox/Center/VBox"]
+[node name="CurrentDevice" type="Label" parent="Margin/VBox/Center/VBox" unique_id=1240842993]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Keyboard"
 
-[node name="Control" type="Control" parent="Margin/VBox/Center/VBox"]
+[node name="Control" type="Control" parent="Margin/VBox/Center/VBox" unique_id=341310448]
 custom_minimum_size = Vector2(0, 30)
 layout_mode = 2
 
-[node name="Label2" type="Label" parent="Margin/VBox/Center/VBox"]
+[node name="Label2" type="Label" parent="Margin/VBox/Center/VBox" unique_id=240550358]
 layout_mode = 2
 text = "LAST JOYPAD"
 
-[node name="LastJoypad" type="Label" parent="Margin/VBox/Center/VBox"]
+[node name="LastJoypad" type="Label" parent="Margin/VBox/Center/VBox" unique_id=525607212]
 unique_name_in_owner = true
 layout_mode = 2
 
-[node name="Logger" type="RichTextLabel" parent="Margin/VBox"]
+[node name="Logger" type="RichTextLabel" parent="Margin/VBox" unique_id=383003869]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
