@@ -1,16 +1,23 @@
-using Godot;
+#nullable enable
 using Godot.Collections;
 
-namespace NathanHoad
+// ReSharper disable once CheckNamespace
+namespace NathanHoad;
+
+public static class InputHelper
 {
-  public static class InputHelper
-  {
     public delegate void DeviceChangedEventHandler(string device, int deviceIndex);
+
     public delegate void KeyboardInputChangedEventHandler(string action, InputEvent input);
+
     public delegate void JoypadInputChangedEventHandler(string action, InputEvent input);
+
     public delegate void JoypadChangedEventHandler(int deviceIndex, bool isConnected);
+
     public delegate void TouchscreenDetectedEventHandler();
+
     public delegate void KeyboardDetectedEventHandler();
+
     public delegate void JoypadDetectedEventHandler();
 
     public static DeviceChangedEventHandler? DeviceChanged;
@@ -22,6 +29,7 @@ namespace NathanHoad
     public static JoypadDetectedEventHandler? JoypadDetected;
 
 
+    // ReSharper disable InconsistentNaming
     public const string DEVICE_KEYBOARD = "keyboard";
     public const string DEVICE_TOUCH = "touch";
     public const string DEVICE_XBOX_CONTROLLER = "xbox";
@@ -37,324 +45,263 @@ namespace NathanHoad
     public const string SUB_DEVICE_PLAYSTATION5_CONTROLLER = "playstation5";
     public const string SUB_DEVICE_SWITCH_JOYCON_LEFT_CONTROLLER = "switch_left_joycon";
     public const string SUB_DEVICE_SWITCH_JOYCON_RIGHT_CONTROLLER = "switch_right_joycon";
+    // ReSharper enable InconsistentNaming
 
-
-    private static Node instance;
     public static Node Instance
     {
-      get
-      {
-        if (instance == null)
+        get
         {
-          instance = (Node)Engine.GetSingleton("InputHelper");
-          instance.Connect("device_changed", Callable.From((string device, int deviceIndex) => DeviceChanged?.Invoke(device, deviceIndex)));
-          instance.Connect("keyboard_input_changed", Callable.From((string action, InputEvent input) => KeyboardInputChanged?.Invoke(action, input)));
-          instance.Connect("joypad_input_changed", Callable.From((string action, InputEvent input) => JoypadInputChanged?.Invoke(action, input)));
-          instance.Connect("joypad_changed", Callable.From((int deviceIndex, bool isConnected) => JoypadChanged?.Invoke(deviceIndex, isConnected)));
-          instance.Connect("touchscreen_detected", Callable.From(() => TouchscreenDetected?.Invoke()));
-          instance.Connect("keyboard_detected", Callable.From(() => KeyboardDetected?.Invoke()));
-          instance.Connect("joypad_detected", Callable.From(() => JoypadDetected?.Invoke()));
+            if (field != null) return field;
+
+            field = (Node)Engine.GetSingleton("InputHelper");
+            field.Connect("device_changed",
+                Callable.From((string device, int deviceIndex) => DeviceChanged?.Invoke(device, deviceIndex)));
+            field.Connect("keyboard_input_changed",
+                Callable.From((string action, InputEvent input) => KeyboardInputChanged?.Invoke(action, input)));
+            field.Connect("joypad_input_changed",
+                Callable.From((string action, InputEvent input) => JoypadInputChanged?.Invoke(action, input)));
+            field.Connect("joypad_changed",
+                Callable.From((int deviceIndex, bool isConnected) => JoypadChanged?.Invoke(deviceIndex, isConnected)));
+            field.Connect("touchscreen_detected", Callable.From(() => TouchscreenDetected?.Invoke()));
+            field.Connect("keyboard_detected", Callable.From(() => KeyboardDetected?.Invoke()));
+            field.Connect("joypad_detected", Callable.From(() => JoypadDetected?.Invoke()));
+
+            return field;
         }
-        return instance;
-      }
     }
 
 
-    public static string Device
-    {
-      get => (string)Instance.Get("device");
-    }
+    public static string Device => Instance.Get("device").AsString();
 
+    public static int DeviceIndex => Instance.Get("device_index").AsInt32();
 
-    public static int DeviceIndex
-    {
-      get => (int)Instance.Get("device_index");
-    }
+    public static string LastKnownJoypadDevice => Instance.Get("last_known_joypad_device").AsString();
 
+    public static int LastKnownJoypadIndex => Instance.Get("last_known_joypad_index").AsInt32();
 
-    public static string LastKnownJoypadDevice
-    {
-      get => (string)Instance.Get("last_known_joypad_device");
-    }
+    public static bool HasDetectedTouchscreen => Instance.Get("has_detected_touchscreen").AsBool();
 
+    public static bool HasDetectedKeyboard => Instance.Get("has_detected_keyboard").AsBool();
 
-    public static int LastKnownJoypadIndex
-    {
-      get => Instance.Get("last_known_joypad_index").AsInt32();
-    }
-
-
-    public static bool HasDetectedTouchscreen
-    {
-      get => (bool)Instance.Get("has_detected_touchscreen");
-    }
-
-
-    public static bool HasDetectedKeyboard
-    {
-      get => (bool)Instance.Get("has_detected_keyboard");
-    }
-
-
-    public static bool HasDetectedJoypad
-    {
-      get => (bool)Instance.Get("has_detected_joypad");
-    }
-
+    public static bool HasDetectedJoypad => Instance.Get("has_detected_joypad").AsBool();
 
     public static float Deadzone
     {
-      get => (float)Instance.Get("deadzone");
-      set => Instance.Set("deadzone", value);
+        get => Instance.Get("deadzone").AsSingle();
+        set => Instance.Set("deadzone", value);
     }
-
 
     public static int MouseMotionThreshold
     {
-      get => (int)Instance.Get("mouse_motion_threshold");
-      set => Instance.Set("mouse_motion_threshold", value);
+        get => Instance.Get("mouse_motion_threshold").AsInt32();
+        set => Instance.Set("mouse_motion_threshold", value);
     }
-
 
     public static string JoypadDeviceOverride
     {
-      get => (string)Instance.Get("joypad_device_override");
-      set => Instance.Set("joypad_device_override", value);
+        get => Instance.Get("joypad_device_override").AsString();
+        set => Instance.Set("joypad_device_override", value);
     }
-
 
     public static Callable JoypadDeviceResolver
     {
-      get => (Callable)Instance.Get("joypad_device_resolver");
-      set => Instance.Set("joypad_device_resolver", value);
+        get => Instance.Get("joypad_device_resolver").AsCallable();
+        set => Instance.Set("joypad_device_resolver", value);
     }
-
 
     public static string SteamVirtualGamepadInfoPath
     {
-      get => (string)Instance.Get("steam_virtual_gamepad_info_path");
-      set => Instance.Set("steam_virtual_gamepad_info_path", value);
+        get => Instance.Get("steam_virtual_gamepad_info_path").AsString();
+        set => Instance.Set("steam_virtual_gamepad_info_path", value);
     }
-
 
     public static string GetJoypadDeviceName(int deviceIndex, bool forceGranularIdentifier = false)
     {
-      return (string)Instance.Call("get_joypad_device_name", deviceIndex, forceGranularIdentifier);
+        return Instance.Call("get_joypad_device_name", deviceIndex, forceGranularIdentifier).AsString();
     }
-
 
     public static bool IsSteamInputJoypad(int deviceIndex)
     {
-      return (bool)Instance.Call("is_steam_input_joypad", deviceIndex);
+        return Instance.Call("is_steam_input_joypad", deviceIndex).AsBool();
     }
-
 
     public static bool IsSteamDeck()
     {
-      return (bool)Instance.Call("is_steam_deck");
+        return Instance.Call("is_steam_deck").AsBool();
     }
 
-
-    public static string GetSimplifiedDeviceName(string rawName, bool force_granular_identifier = false)
+    public static string GetSimplifiedDeviceName(string rawName, bool forceGranularIdentifier = false)
     {
-      return (string)Instance.Call("get_simplified_device_name", rawName, force_granular_identifier);
+        return Instance.Call("get_simplified_device_name", rawName, forceGranularIdentifier).AsString();
     }
-
 
     public static string GetDeviceFromEvent(InputEvent @event)
     {
-      return (string)Instance.Call("get_device_from_event", @event);
+        return Instance.Call("get_device_from_event", @event).AsString();
     }
-
 
     public static int GetDeviceIndexFromEvent(InputEvent @event)
     {
-      return (int)Instance.Call("get_device_index_from_event", @event);
+        return Instance.Call("get_device_index_from_event", @event).AsInt32();
     }
-
 
     public static bool HasJoypad()
     {
-      return (bool)Instance.Call("has_joypad");
+        return Instance.Call("has_joypad").AsBool();
     }
-
 
     public static bool HasTouchscreen()
     {
-      return (bool)Instance.Call("has_touchscreen");
+        return Instance.Call("has_touchscreen").AsBool();
     }
-
 
     public static string GuessDeviceName()
     {
-      return (string)Instance.Call("guess_device_name");
+        return Instance.Call("guess_device_name").AsString();
     }
-
 
     public static void ResetAllActions()
     {
-      Instance.Call("reset_all_actions");
+        Instance.Call("reset_all_actions");
     }
-
 
     public static void SetKeyboardOrJoypadInputForAction(string action, InputEvent input, bool swapIfTaken = true)
     {
-      Instance.Call("set_keyboard_or_joypad_input_for_action", action, input, swapIfTaken);
+        Instance.Call("set_keyboard_or_joypad_input_for_action", action, input, swapIfTaken);
     }
-
 
     public static InputEvent GetKeyboardOrJoypadInputForAction(string action)
     {
-      return (InputEvent)Instance.Call("get_keyboard_or_joypad_input_for_action", action);
+        return Instance.Call("get_keyboard_or_joypad_input_for_action", action).As<InputEvent>();
     }
-
 
     public static Array<InputEvent> GetKeyboardOrJoypadInputsForAction(string action)
     {
-      return (Array<InputEvent>)Instance.Call("get_keyboard_or_joypad_inputs_for_action", action);
+        return Instance.Call("get_keyboard_or_joypad_inputs_for_action", action)
+            .AsGodotArray<InputEvent>();
     }
-
 
     public static string GetLabelForInput(InputEvent input)
     {
-      return (string)Instance.Call("get_label_for_input", input);
+        return Instance.Call("get_label_for_input", input).AsString();
     }
-
 
     public static string SerializeInputsForAction(string action)
     {
-      return (string)Instance.Call("serialize_inputs_for_action", action);
+        return Instance.Call("serialize_inputs_for_action", action).AsString();
     }
 
-
-    public static string SerializeInputsForActions(Array<string> actions = null)
+    public static string SerializeInputsForActions(Array<string>? actions = null)
     {
-      if (actions == null)
-      {
-        actions = new Array<string>();
-      }
-      return (string)Instance.Call("serialize_inputs_for_actions", actions);
-    }
+        actions ??= [];
 
+        return Instance.Call("serialize_inputs_for_actions", actions).AsString();
+    }
 
     public static void DeserializeInputsForAction(string action, string serializedInputs)
     {
-      Instance.Call("deserialize_inputs_for_action", action, serializedInputs);
+        Instance.Call("deserialize_inputs_for_action", action, serializedInputs);
     }
 
     public static void DeserializeInputsForActions(string serializedInputs)
     {
-      Instance.Call("deserialize_inputs_for_actions", serializedInputs);
+        Instance.Call("deserialize_inputs_for_actions", serializedInputs);
     }
-
 
     #region Keyboard/Mouse
 
     public static Array<InputEvent> GetKeyboardInputsForAction(string action)
     {
-      return (Array<InputEvent>)Instance.Call("get_keyboard_inputs_for_action", action);
+        return Instance.Call("get_keyboard_inputs_for_action", action).AsGodotArray<InputEvent>();
     }
-
 
     public static InputEvent GetKeyboardInputForAction(string action)
     {
-      return (InputEvent)Instance.Call("get_keyboard_input_for_action", action);
+        return Instance.Call("get_keyboard_input_for_action", action).As<InputEvent>();
     }
-
 
     public static void SetKeyboardInputForAction(string action, InputEvent input, bool swapIfTaken = true)
     {
-      Instance.Call("set_keyboard_input_for_action", action, input, swapIfTaken);
+        Instance.Call("set_keyboard_input_for_action", action, input, swapIfTaken);
     }
 
-
-    public static void ReplaceKeyboardInputForAction(string action, InputEvent currentInput, InputEvent input, bool swapIfTaken = true)
+    public static void ReplaceKeyboardInputForAction(string action, InputEvent currentInput, InputEvent input,
+        bool swapIfTaken = true)
     {
-      Instance.Call("replace_keyboard_input_for_action", action, currentInput, input, swapIfTaken);
+        Instance.Call("replace_keyboard_input_for_action", action, currentInput, input, swapIfTaken);
     }
 
-
-    public static void ReplaceKeyboardInputAtIndex(string action, int index, InputEvent input, bool swapIfTaken = true)
+    public static void ReplaceKeyboardInputAtIndex(string action, int index, InputEvent input,
+        bool swapIfTaken = true)
     {
-      Instance.Call("replace_keyboard_input_at_index", action, index, input, swapIfTaken);
+        Instance.Call("replace_keyboard_input_at_index", action, index, input, swapIfTaken);
     }
 
     #endregion
-
 
     #region Joypad
 
     public static Array<InputEvent> GetJoypadInputsForAction(string action)
     {
-      return (Array<InputEvent>)Instance.Call("get_joypad_inputs_for_action", action);
+        return Instance.Call("get_joypad_inputs_for_action", action).AsGodotArray<InputEvent>();
     }
-
 
     public static InputEvent GetJoypadInputForAction(string action)
     {
-      return (InputEvent)Instance.Call("get_joypad_input_for_action", action);
+        return Instance.Call("get_joypad_input_for_action", action).As<InputEvent>();
     }
-
 
     public static void SetJoypadInputForAction(string action, InputEvent input, bool swapIfTaken = true)
     {
-      Instance.Call("set_joypad_input_for_action", action, input, swapIfTaken);
+        Instance.Call("set_joypad_input_for_action", action, input, swapIfTaken);
     }
 
-
-    public static void ReplaceJoypadInputForAction(string action, InputEvent currentInput, InputEvent input, bool swapIfTaken = true)
+    public static void ReplaceJoypadInputForAction(string action, InputEvent currentInput, InputEvent input,
+        bool swapIfTaken = true)
     {
-      Instance.Call("replace_joypad_input_for_action", action, currentInput, input, swapIfTaken);
+        Instance.Call("replace_joypad_input_for_action", action, currentInput, input, swapIfTaken);
     }
 
-
-    public static void ReplaceJoypadInputAtIndex(string action, int index, InputEvent input, bool swapIfTaken = true)
+    public static void ReplaceJoypadInputAtIndex(string action, int index, InputEvent input,
+        bool swapIfTaken = true)
     {
-      Instance.Call("replace_joypad_input_at_index", action, index, input, swapIfTaken);
+        Instance.Call("replace_joypad_input_at_index", action, index, input, swapIfTaken);
     }
-
 
     public static void RumbleSmall(int targetDevice = 0)
     {
-      Instance.Call("rumble_small", targetDevice);
+        Instance.Call("rumble_small", targetDevice);
     }
-
 
     public static void RumbleMedium(int targetDevice = 0)
     {
-      Instance.Call("rumble_medium", targetDevice);
+        Instance.Call("rumble_medium", targetDevice);
     }
-
 
     public static void RumbleLarge(int targetDevice = 0)
     {
-      Instance.Call("rumble_large", targetDevice);
+        Instance.Call("rumble_large", targetDevice);
     }
-
 
     public static void StartRumbleSmall(int targetDevice = 0)
     {
-      Instance.Call("start_rumble_small", targetDevice);
+        Instance.Call("start_rumble_small", targetDevice);
     }
-
 
     public static void StartRumbleMedium(int targetDevice = 0)
     {
-      Instance.Call("start_rumble_medium", targetDevice);
+        Instance.Call("start_rumble_medium", targetDevice);
     }
-
 
     public static void StartRumbleLarge(int targetDevice = 0)
     {
-      Instance.Call("start_rumble_large", targetDevice);
+        Instance.Call("start_rumble_large", targetDevice);
     }
-
 
     public static void StopRumble(int targetDevice = 0)
     {
-      Instance.Call("stop_rumble", targetDevice);
+        Instance.Call("stop_rumble", targetDevice);
     }
 
     #endregion
-  }
 }
